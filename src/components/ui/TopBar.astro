@@ -2,6 +2,7 @@
 ---
 
 <nav
+  data-liquid-glass
   aria-label="Contacts"
   class="fixed top-5 right-[var(--container-padding)] z-20 flex items-center gap-[1.25rem]
     px-[1.125rem] py-[0.625rem] rounded-full
@@ -26,3 +27,109 @@
     </svg>
   </a>
 </nav>
+
+<!--
+  Liquid glass: what is under the bar bends at its rim, each colour by a slightly
+  different amount, so the rim gets a thin rainbow. Only Chromium can apply an SVG
+  filter to the backdrop; Safari and Firefox keep the blur above.
+-->
+<svg width="0" height="0" class="absolute" aria-hidden="true" focusable="false">
+  <filter id="liquid-glass" x="0" y="0" width="1" height="1" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="soft" />
+    <feImage id="liquid-glass-map" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map" />
+    <feDisplacementMap in="soft" in2="map" scale="46" xChannelSelector="R" yChannelSelector="G" result="shiftR" />
+    <feColorMatrix in="shiftR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red" />
+    <feDisplacementMap in="soft" in2="map" scale="38" xChannelSelector="R" yChannelSelector="G" result="shiftG" />
+    <feColorMatrix in="shiftG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green" />
+    <feDisplacementMap in="soft" in2="map" scale="30" xChannelSelector="R" yChannelSelector="G" result="shiftB" />
+    <feColorMatrix in="shiftB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue" />
+    <feBlend in="red" in2="green" mode="screen" result="redGreen" />
+    <feBlend in="redGreen" in2="blue" mode="screen" />
+  </filter>
+</svg>
+
+<style>
+  nav.liquid-on {
+    background-color: rgb(255 255 255 / 0.34);
+    backdrop-filter: url(#liquid-glass) saturate(1.5);
+    border-color: rgb(255 255 255 / 0.5);
+    box-shadow:
+      inset 1px 1px 1px rgb(255 255 255 / 0.9),
+      inset -1px -1px 1px rgb(255 255 255 / 0.45),
+      0 2px 14px rgb(0 0 0 / 0.1);
+  }
+</style>
+
+<script>
+  const bar = document.querySelector<HTMLElement>("[data-liquid-glass]");
+  const filter = document.getElementById("liquid-glass");
+  const map = document.getElementById("liquid-glass-map");
+  const ua = navigator.userAgent;
+  const chromium = /Chrome|Chromium|Edg\//.test(ua) && !/Firefox|FxiOS|CriOS|EdgiOS/.test(ua);
+  const reduced = matchMedia("(prefers-reduced-transparency: reduce)").matches;
+
+  // A displacement map for a pill of w × h: neutral grey inside, pushing toward the
+  // centre within BEZEL px of the edge (red = x, green = y).
+  const BEZEL = 18;
+  function displacementMap(w: number, h: number) {
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const context = canvas.getContext("2d")!;
+    const image = context.createImageData(w, h);
+    const radius = h / 2;
+    const bezel = Math.min(radius, BEZEL);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const px = x + 0.5 - w / 2;
+        const py = y + 0.5 - h / 2;
+        const qx = Math.abs(px) - (w / 2 - radius);
+        const qy = Math.abs(py) - (h / 2 - radius);
+        const ox = Math.max(qx, 0);
+        const oy = Math.max(qy, 0);
+        const outside = Math.hypot(ox, oy);
+        const depth = -(outside + Math.min(Math.max(qx, qy), 0) - radius);
+        let dx = 0;
+        let dy = 0;
+        if (depth > 0 && depth < bezel) {
+          let nx = 0;
+          let ny = 0;
+          if (outside > 0) {
+            nx = ox / outside;
+            ny = oy / outside;
+          } else if (qx > qy) nx = 1;
+          else ny = 1;
+          const t = 1 - depth / bezel;
+          const strength = t * t;
+          dx = -nx * Math.sign(px) * strength;
+          dy = -ny * Math.sign(py) * strength;
+        }
+        const i = (y * w + x) * 4;
+        image.data[i] = 128 + dx * 127;
+        image.data[i + 1] = 128 + dy * 127;
+        image.data[i + 2] = 128;
+        image.data[i + 3] = 255;
+      }
+    }
+    context.putImageData(image, 0, 0);
+    return canvas.toDataURL();
+  }
+
+  function fit() {
+    if (!bar || !filter || !map) return;
+    const w = Math.round(bar.offsetWidth);
+    const h = Math.round(bar.offsetHeight);
+    if (!w || !h) return;
+    for (const node of [filter, map]) {
+      node.setAttribute("width", String(w));
+      node.setAttribute("height", String(h));
+    }
+    map.setAttribute("href", displacementMap(w, h));
+  }
+
+  if (bar && chromium && !reduced && CSS.supports("backdrop-filter", "url(#liquid-glass)")) {
+    fit();
+    new ResizeObserver(fit).observe(bar);
+    bar.classList.add("liquid-on");
+  }
+</script>
