@@ -12,6 +12,7 @@ const { src, fullHref, alt, height = "1400px" } = Astro.props;
   class="mt-[40px] mb-[10px] overflow-x-auto scroll-smooth no-scrollbar
     px-[var(--container-padding)] lg:px-[var(--offset-left)]"
   style=`--offset-left: calc(50vw - (1200px/2))`
+  data-hscroll
   tabindex="0"
   role="region"
   aria-label={alt}
