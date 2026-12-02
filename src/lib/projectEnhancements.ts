@@ -115,6 +115,48 @@ function initDragScroll(el: Element) {
   htmlEl.addEventListener("click", onClickCapture as EventListener, true);
 }
 
+
+// Arrows for horizontal scrollers. A mouse wheel on Windows scrolls only vertically and the
+// scrollbars are hidden, so without them a visitor cannot move a carousel or a flow sideways.
+const ARROW_SVG =
+  '<svg width="22" height="16" viewBox="0 0 22 16" fill="none" aria-hidden="true"><path d="M8.31398 0L9.22732 0.886667L2.75398 7.36667H21.6673V8.63333H2.75398L9.22732 15.12L8.31398 16L0.333984 8L8.31398 0Z" fill="currentColor"/></svg>';
+
+function initArrows(el: Element) {
+  const scroller = el as HTMLElement;
+  if (scroller.dataset.arrowsInit === "1") return;
+  if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  scroller.dataset.arrowsInit = "1";
+
+  const bar = document.createElement("div");
+  bar.className = "hscroll-arrows";
+  const make = (dir: -1 | 1, label: string) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "hscroll-arrow" + (dir > 0 ? " hscroll-arrow--next" : "");
+    b.setAttribute("aria-label", label);
+    b.innerHTML = ARROW_SVG;
+    b.addEventListener("click", () =>
+      scroller.scrollBy({ left: dir * scroller.clientWidth * 0.8, behavior: "smooth" }),
+    );
+    bar.appendChild(b);
+    return b;
+  };
+  const prev = make(-1, "Scroll left");
+  const next = make(1, "Scroll right");
+  scroller.before(bar);
+
+  const update = () => {
+    const max = scroller.scrollWidth - scroller.clientWidth;
+    bar.hidden = max <= 2;
+    prev.disabled = scroller.scrollLeft <= 2;
+    next.disabled = scroller.scrollLeft >= max - 2;
+  };
+  scroller.addEventListener("scroll", update, { passive: true });
+  new ResizeObserver(update).observe(scroller);
+  scroller.querySelectorAll("img").forEach((img) => img.addEventListener("load", update));
+  update();
+}
+
 function initAll() {
   // back button
   initBackButton();
@@ -124,6 +166,10 @@ function initAll() {
     ".no-scrollbar:not([data-drag-init='1'])",
   );
   scrollElements.forEach((el) => initDragScroll(el));
+
+  document
+    .querySelectorAll("[data-hscroll]:not([data-arrows-init='1'])")
+    .forEach((el) => initArrows(el));
 }
 
 /** Call this once per page-load/swap. */

@@ -21,6 +21,42 @@
     scrollbar-width: none;
   }
 
+  .hscroll-arrows {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    max-width: 1200px;
+    margin: 0 auto 1rem;
+    padding: 0 var(--container-padding);
+    position: relative;
+    z-index: 1;
+  }
+  .hscroll-arrows[hidden] {
+    display: none;
+  }
+  .hscroll-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 9999px;
+    background: #f3f3f3;
+    color: #000;
+    cursor: pointer;
+    transition: transform 0.3s, opacity 0.3s;
+  }
+  .hscroll-arrow:hover:not(:disabled) {
+    transform: scale(1.08);
+  }
+  .hscroll-arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .hscroll-arrow--next svg {
+    transform: scaleX(-1);
+  }
+
   .dragging {
     @media (min-width: 768px) {
       scroll-behavior: auto;
