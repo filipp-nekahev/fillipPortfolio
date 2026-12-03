@@ -18,10 +18,10 @@ const imageModules = import.meta.glob<{ default: ImageMetadata }>(
 const sliderImages = await loadImages(imageModules);
 
 const stats = [
-  { value: 278, label: "players" },
-  { value: 1869, label: "finished runs" },
-  { value: 800, prefix: "~", label: "hours played" },
-  { value: 25, suffix: "+", label: "acts reached in one run by the most dedicated players" },
+  { value: 365, label: "players" },
+  { value: 2400, suffix: "+", label: "finished runs" },
+  { value: 1000, suffix: "+", label: "hours played" },
+  { value: 30, label: "acts reached in one run by the most dedicated player" },
 ];
 ---
 
@@ -46,7 +46,7 @@ const stats = [
       >A deck-building roguelike in the spirit of Slay the Spire, set in the
       world of “Podzemelya Chicken Curry”, a YouTube show where guests play D&D.
       Free, no ads, works on desktop and mobile. I launched it in July 2026 and
-      have been developing it for 3.5 months. It's an unofficial fan
+      have been developing it for almost 5 months. It's an unofficial fan
       project.</Text
     >
 
@@ -58,8 +58,8 @@ const stats = [
         returned on a later day
       </li>
       <li>
-        After one Telegram blogger's post, weekly activity grew 5–8x:
-        432 runs from 86 players
+        After one Telegram blogger's post, weekly activity grew 5–8x, and a
+        month later it held at twice the pre-post level
       </li>
       <li>
         Players send me feedback unprompted; one found the game
@@ -69,13 +69,32 @@ const stats = [
 
     <Heading level={2} size="xl" weight="semibold">My Role</Heading>
     <Text class="mb-[1.562rem]"
-      >I'm the designer and the only person behind it. I studied Slay the Spire, broke down
-      its core mechanics, and compiled a lore database from the show's subtitles and
-      viewer comments: enemies, artifacts, events. The code is written by an AI
-      agent (Claude Code) under my direction, and the art is generated in
-      Higgsfield. Lore characters are based strictly on stills from the show,
-      and I regenerated art again and again until it matched.</Text
+      >I'm the designer and the only person behind it. I broke down Slay the
+      Spire's core mechanics and built a lore database from the show's
+      subtitles, its board game and viewer comments. The code is written by an
+      AI agent (Claude Code) under my direction: I make every product decision
+      and keep them in a project log, so the agent holds context between
+      sessions. Art is generated in Higgsfield; lore characters are based
+      strictly on stills from the show.</Text
     >
+
+    <Heading level={2} size="xl" weight="semibold">How I Worked</Heading>
+    <ul class="mb-[1.562rem] list-disc list-inside space-y-1 text-[var(--color-text)]">
+      <li>
+        Sandbox before release: new features first live in a hidden in-game
+        codex, where I compare variants side by side (13 card frame designs)
+        and ship only what I approve
+      </li>
+      <li>
+        Data instead of guesswork: bots play thousands of seeded fights and I
+        tune difficulty by their win rate; I redesigned scoring after 2,400
+        runs showed that difficulty didn't affect the score
+      </li>
+      <li>
+        Players shape the roadmap: their feedback turns into fixes and new
+        rules
+      </li>
+    </ul>
 
     <Heading level={2} size="xl" weight="semibold">What's Inside</Heading>
     <ul class="list-disc list-inside space-y-1 text-[var(--color-text)]">
