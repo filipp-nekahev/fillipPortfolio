@@ -5,19 +5,18 @@ import Heading from "@/components/ui/Heading.astro";
 import Text from "@/components/ui/Text.astro";
 import ProjectContnetWrapper from "@/components/ui/ProjectContnetWrapper.astro";
 import SwiperSlider from "@/components/ui/SwiperSlider.astro";
+import Stats from "@/components/ui/Stats.astro";
 import { loadImages } from "@/utils/loadImages";
 
-import detail1Img from "@/assets/mtsDecor/1.png";
-import detail2Img from "@/assets/mtsDecor/2.png";
+import heroImg from "@/assets/mtsDecor/hero.png";
+import flowImg from "@/assets/mtsDecor/2.png";
 import excelImg from "@/assets/mtsDecor/excel.png";
 import planfactImg from "@/assets/mtsDecor/planfact.png";
-import workflowImg from "@/assets/mtsDecor/workflow.png";
 import logoImg from "@/assets/mtsDecor/logo.png";
 
 const title = "MTS Digital";
 const years = "2022–2023";
-const description =
-  "MTS, Russia's largest telecommunications company with 100M+ subscribers";
+const description = "MTS, Russia's leading telecom operator with 81.9M subscribers";
 
 const imageModulesFirst = import.meta.glob<{ default: ImageMetadata }>(
   "/src/assets/mts1/*.{jpeg,jpg,png,gif}"
@@ -32,26 +31,68 @@ const imageModulesThird = import.meta.glob<{ default: ImageMetadata }>(
 const sliderImagesFirst = await loadImages(imageModulesFirst);
 const sliderImagesSecond = await loadImages(imageModulesSecond);
 const sliderImagesThird = await loadImages(imageModulesThird);
+
+const stats = [
+  {
+    value: 60,
+    prefix: "~",
+    suffix: "%",
+    label: "efficiency gain once Excel was replaced by slot selection with instant pricing",
+  },
+  {
+    value: 12,
+    prefix: "~",
+    suffix: " months",
+    label: "from scratch to the first paying customers",
+  },
+];
 ---
 
 <Layout {title} {years} {description} logo={logoImg} titleLink="https://mediapush.mts.ru/">
+  {/* ---------- 1. HERO ---------- */}
+  <Image
+    src={heroImg}
+    alt="The media planning platform: analytics, a media plan built from big data and a campaign page"
+    width="657"
+    densities={[1, 2]}
+    class="m-auto mt-[25px] mb-[25px]"
+  />
+
+  {/* ---------- 2. SUMMARY ---------- */}
   <ProjectContnetWrapper>
     <Text class="mb-[1.562rem]">
-      Led the foundational design for MTS's first digital media planning
-      platform, establishing core UX principles and user flows for enterprise
-      media buyers. This greenfield B2B product aimed to transform traditional
-      manual media planning processes into a streamlined digital experience.</Text
+      A large company spends a lot of money on advertising every year, and at
+      MTS the whole cycle ran in Excel. I designed the platform that replaced
+      it: media plans, approvals, buying and analytics in one place, first for
+      online ads and then for TV.
+    </Text>
+    <ul class="mb-[1.562rem] list-disc list-inside space-y-1 text-[var(--color-text)]">
+      <li><b>Role:</b> product designer, the only designer in a team of 20</li>
+      <li><b>Users:</b> media planners and their managers at every level</li>
+      <li>
+        <b>Result:</b> Russia's first online service for buying TV ads, first
+        paying customers in about 12 months
+      </li>
+    </ul>
+  </ProjectContnetWrapper>
+
+  {/* ---------- 3. THE PROBLEM ---------- */}
+  <ProjectContnetWrapper>
+    <Heading class="mt-[100px]" level={2} size="xl" weight="semibold"
+      >A Year in Excel</Heading
     >
-    <Heading level={2} size="xl" weight="semibold">Challenge</Heading>
     <Text class="mb-[1.562rem]">
-      Media planning agencies were spending 2+ weeks manually creating media
-      plans in Excel spreadsheets, coordinating across multiple channels (web,
-      mobile, TV) without centralized workflow management. The market lacked a
-      comprehensive solution for the Russian media market.
+      For a corporation, the advertising budget is almost a year of work. At
+      the start or the end of the year, media planners build the plan, and
+      their managers check and approve it. Then the ads are placed and bought.
+      After that, the team compares the plan with what actually ran, approves
+      changes and adjusts the ads where it still can.
     </Text>
     <Text class="mb-[1.562rem]">
-      At first the whole project looked like a small task: take a huge Excel
-      spreadsheet and turn it into a web format.
+      All of this lived in large Excel files that planners and their managers
+      sent to each other. The sums are large, so every plan goes through
+      several stages of approval, and each stage meant one more round of the
+      same file.
     </Text>
   </ProjectContnetWrapper>
   <Image
@@ -61,106 +102,91 @@ const sliderImagesThird = await loadImages(imageModulesThird);
     densities={[1, 2]}
     class="m-auto mb-[25px]"
   />
-  <Text class="mb-[50px] max-w-[452px] m-auto text-center text-[15px] italic">
-    The starting point: the media plan template, an .xls spreadsheet. 99 columns and 242
-    rows.
+  <Text class="mb-[100px] max-w-[452px] m-auto text-center text-[15px] italic">
+    The starting point: the media plan template, an .xls spreadsheet. 99
+    columns and 242 rows.
   </Text>
-  <ProjectContnetWrapper>
-    <Heading level={2} size="xl" weight="semibold">My Role</Heading>
-    <Text class="mb-[60px]">
-      As lead designer, I built the platform design from scratch and owned the
-      entire process from research through MVP delivery, working directly with
-      product management and engineering teams.</Text
-    >
-    <Heading
-      class="mt-[100px] mb-[10px] text-[28px]"
-      level={2}
-      weight="semibold">Design Strategy</Heading
-    >
-    <Text class="mb-[25px]"
-      >Working on a 0-to-1 enterprise product, I prioritized core functionality
-      over feature breadth, focusing on complex user workflows through direct
-      stakeholder research.</Text
-    >
 
-    <Heading level={2} size="xl" weight="semibold">Research & Discovery</Heading
-    >
+  {/* ---------- 4. THE BRIEF AND THE RESEARCH ---------- */}
+  <ProjectContnetWrapper>
+    <Heading level={2} size="xl" weight="semibold">The Brief</Heading>
     <Text class="mb-[1.562rem]">
-      I ran interviews with media planners inside the company, and we kept
-      weekly sessions with them through the whole project. Because of an NDA I
-      was not allowed to talk to planners from other companies.
-    </Text>
-    <Text class="mb-[1.562rem]">
-      The first interviews were about how planners actually work and how plans
-      get approved at each stage. Once I had the picture, the sessions changed:
-      I showed the first versions of the screens, we checked together that the
-      logic worked, and I fixed what didn't.
-    </Text>
-    <Text class="mb-[1.562rem]">
-      These calls showed that the task was much bigger than moving a table to
-      the web: plans go through approvals at different stages, planners wanted
-      to launch online ads right from the platform, and they wanted to see
-      analytics in the same place. The interviews also revealed two key user
-      groups: primary planners managing end-to-end campaigns, and collaborative
-      teams requiring approval workflows with version control constraints.
+      The task looked small: take this spreadsheet and put it on the web.
     </Text>
 
     <Heading level={2} size="xl" weight="semibold"
-      >Product Strategy Decision</Heading
+      >What the Interviews Changed</Heading
     >
-    <Text class="mb-[25px]">
-      Given that clients were already using Excel-based workflows, we chose a Minimum Lovable Product (MLP) approach instead of a basic MVP to reduce migration friction and deliver
-      immediate value.
+    <Text class="mb-[1.562rem]">
+      I talked to media planners inside MTS every week for the whole project.
+      Because of an NDA, I could not talk to planners from other companies.
+      The first interviews were about how planners work and how a plan gets
+      approved at each stage. Later I brought new screens to these calls, we
+      checked together that the logic held, and I fixed what didn't.
+    </Text>
+    <Text class="mb-[1.562rem]">
+      The calls showed that the table was the smallest part of the job. A plan
+      is created, approved, placed, compared with the results and changed
+      again, and each step involves different people. Planners also wanted to
+      launch online ads from the same place and see the analytics there.
+    </Text>
+    <Text class="mb-[1.562rem]">
+      So the brief changed. Instead of a web version of the spreadsheet, we
+      built a platform with approvals for managers at every level: the people
+      who create media plans, the people who place the ads and the people who
+      approve them.
+    </Text>
+    <Text class="mb-[1.562rem]">
+      Planners already had a process that worked in Excel. A bare MVP would not
+      move them, so we chose a Minimum Lovable Product: the first version had to
+      be better than the spreadsheet, not a copy of it.
+    </Text>
+  </ProjectContnetWrapper>
+
+  {/* ---------- 5. THE SOLUTION ---------- */}
+  <ProjectContnetWrapper>
+    <Heading class="mt-[100px]" level={2} size="xl" weight="semibold"
+      >The Whole Cycle on One Screen</Heading
+    >
+    <Text class="mb-[1.562rem]">
+      Each campaign shows its cycle as steps at the top: create the media plan,
+      approve it, publish the campaign, analyse it, close it. A campaign holds
+      several media plans, each with its status (draft, planning, ready for
+      approval), and a plan that is ready gets an Approve button.
+    </Text>
+    <Text class="mb-[1.562rem]">
+      Over about a year, the main flow grew to around 60 screens, plus 300 more
+      for different states.
     </Text>
   </ProjectContnetWrapper>
   <Image
-    src={detail1Img}
-    alt="detail1Img"
-    width="657"
-    class="m-auto mb-[50px]"
-  />
-  <Text class="mb-[40px] max-w-[452px] m-auto text-center text-[15px] italic">
-    I used the MLP framework to balance essential functionality with user
-    delight, ensuring competitive advantage over existing Excel workflows.
-  </Text>
-  <ProjectContnetWrapper>
-    <Heading level={2} size="xl" weight="semibold">UI Design</Heading>
-    <Text class="mb-[60px]"
-      >After the initial stages, I kept interviewing potential users. As a result, over the course of a year, the product was
-      nearly fully designed, with the main user flow at about 60 screens, plus 300 more for various states.</Text
-    >
-  </ProjectContnetWrapper>
-  <Image
-    src={workflowImg}
-    alt="The final version of the platform workflow scheme"
+    src={flowImg}
+    alt="The main flow, from the campaign list to an approved plan and its publication"
     width="657"
     densities={[1, 2]}
     class="m-auto mb-[25px]"
   />
-  <Text class="mb-[50px] max-w-[452px] m-auto text-center text-[15px] italic">
-    The final version of the platform workflow scheme.
+  <Text class="mb-[100px] max-w-[452px] m-auto text-center text-[15px] italic">
+    The main flow: from the campaign list to an approved plan and its
+    publication.
   </Text>
-  <ProjectContnetWrapper>
-    <Image
-      src={detail2Img}
-      alt="detail2Img"
-      width="556"
-      class="m-auto mb-[100px]"
-    />
-  </ProjectContnetWrapper>
   <div class="mb-[25px]">
     <SwiperSlider sliderImages={sliderImagesFirst} initialWidth="270px" />
   </div>
   <Text class="mb-[100px] max-w-[452px] m-auto text-center text-[15px] italic">
-    Campaign Approval Workflow
+    A campaign while its media plans are being approved, and later, once it is
+    published.
   </Text>
+
+  {/* ---------- 6. PLAN VS ACTUAL ---------- */}
   <ProjectContnetWrapper>
     <Heading level={2} size="xl" weight="semibold">Plan vs. Actual</Heading>
     <Text class="mb-[1.562rem]">
-      Another stage we brought into the platform is the plan vs. actual report. You
-      plan one thing and get another, so planners tracked the difference in a
-      separate Excel report with 286 columns. In the platform this became a
-      report with detailed analytics.
+      Results never match the plan exactly, so the team kept the difference in
+      a separate Excel report with 286 columns. In the platform it became a
+      report inside the campaign, next to a dashboard where planners add their
+      own widgets: line, bar or pie charts and tables, from the data they
+      choose.
     </Text>
   </ProjectContnetWrapper>
   <Image
@@ -173,38 +199,52 @@ const sliderImagesThird = await loadImages(imageModulesThird);
   <Text class="mb-[50px] max-w-[452px] m-auto text-center text-[15px] italic">
     The plan vs. actual report, an .xls spreadsheet. 286 columns.
   </Text>
-  <div class="mt-[100px] mb-[25px]">
+  <div class="mt-[50px] mb-[25px]">
     <SwiperSlider sliderImages={sliderImagesSecond} initialWidth="275px" />
   </div>
   <Text class="mb-[100px] max-w-[452px] m-auto text-center text-[15px] italic">
-    Flexible Analytics Configuration.<br />Advanced dashboard builder allowing
-    media planners to customize their workspace. Users can select from multiple
-    chart types (line graphs, bar charts, pie charts, spreadsheets) and
-    configure data sources to match their specific reporting needs.
+    Campaign analytics. Planners add their own widgets and pick the chart type
+    and the data.
   </Text>
+
+  {/* ---------- 7. TV ---------- */}
   <ProjectContnetWrapper>
     <Heading level={2} size="xl" weight="semibold">From Digital to TV</Heading>
-    <Text class="mb-[60px]">
-      Once all of this worked for online advertising, we asked: why not do
-      the same for TV? Nothing like that existed in Russia at that time. With the team, we built TV ad planning with the option to pick and buy a specific slot in a commercial break, plus the same flexible automatic budget allocation
-      as for online ads.
+    <Text class="mb-[1.562rem]">
+      Once this worked for online ads, we asked: why not TV? Nothing like it
+      existed in Russia at the time. With the team, we built TV planning where
+      you pick and buy a specific slot in a commercial break, with the same
+      automatic budget allocation as for online ads. The price is visible as
+      you pick the slots, instead of being calculated in Excel.
     </Text>
   </ProjectContnetWrapper>
-  <div class="mb-[50px]">
+  <div class="mt-[40px] mb-[25px]">
     <SwiperSlider sliderImages={sliderImagesThird} initialWidth="275px" />
   </div>
   <Text class="mb-[100px] max-w-[452px] m-auto text-center text-[15px] italic">
-    Television Media Slot Management.<br />Complex TV scheduling interface
-    enabling precise time slot selection across multiple channels and programs.
-    The grid-based system shows real-time availability, pricing, and audience
-    demographics, allowing planners to optimize reach and frequency for
-    broadcast campaigns.
+    Choosing TV slots by programme and day, with the budget left and automatic
+    allocation at the top.
   </Text>
+
+  {/* ---------- 8. EDGE CASES ---------- */}
   <ProjectContnetWrapper>
-    <Heading level={2} size="xl" weight="semibold">Outcome</Heading>
+    <Heading level={2} size="xl" weight="semibold">What Stayed Manual</Heading>
+    <Text class="mb-[1.562rem]">
+      Excel dropped out of the process: everything goes through the interface.
+      A media plan can now be created automatically from big data: past
+      campaigns, current data and the budget for the year or the period.
+      Manual planning stayed, but planners use it mostly for targeted changes
+      to a plan.
+    </Text>
+  </ProjectContnetWrapper>
+
+  {/* ---------- 9. IMPACT ---------- */}
+  <ProjectContnetWrapper>
+    <Heading class="mt-[100px]" level={2} size="xl" weight="semibold">Impact</Heading>
+    <Stats {stats} />
     <Text class="mb-[50px]">
-      We shipped the platform to production inside the corporation, with a plan
-      to sell it to other corporations and marketing agencies.
+      The platform went live inside MTS, with a plan to sell it to other
+      corporations and marketing agencies.
     </Text>
   </ProjectContnetWrapper>
 </Layout>
