@@ -78,6 +78,11 @@ const cardWidth = (img: ImageMetadata) =>
     z-index: 1000 !important;
     box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
   }
+  .photo-pile__card.is-glide {
+    transition:
+      opacity 0.4s ease,
+      box-shadow 0.2s ease;
+  }
   .photo-pile__card.is-drag {
     --k: 1.07;
     z-index: 1001 !important;
@@ -103,8 +108,15 @@ const cardWidth = (img: ImageMetadata) =>
 </style>
 
 <script>
-  // The personal photos lie in a fan; any photo can be picked up and moved.
-  const ROTATIONS = [-9, 6, -4, 8, -6, 3, -8, 5, -3, 9, -5, 4, -7];
+  // The personal photos lie scattered in a band, the leftmost on top.
+  // Any photo can be picked up, moved or thrown aside.
+
+  // A fixed pseudo-random number in [0, 1) for photo i, so the scatter is
+  // the same on every visit.
+  const rand = (i: number, k: number) => {
+    const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
 
   type Slot = { x: number; y: number; r: number };
 
@@ -114,8 +126,8 @@ const cardWidth = (img: ImageMetadata) =>
       rows === 1 ? Math.min(240, width * 0.2) : rows === 2 ? Math.min(210, width * 0.28) : Math.min(150, width * 0.4)
     );
     const perRow = Math.ceil(n / rows);
-    const rowGap = size * (rows === 1 ? 0 : 0.62);
-    const arc = size * 0.1;
+    const rowGap = size * 0.55;
+    const spread = size * (rows === 1 ? 0.35 : 0.25);
     const list: Slot[] = [];
     for (let i = 0; i < n; i++) {
       const row = Math.floor(i / perRow);
@@ -123,15 +135,14 @@ const cardWidth = (img: ImageMetadata) =>
       const col = i - row * perRow;
       const step = inRow > 1 ? Math.min((width - size) / (inRow - 1), size * 0.9) : 0;
       const left = (width - (size + step * (inRow - 1))) / 2;
-      const middle = (inRow - 1) / 2;
-      const edge = middle ? Math.abs(col - middle) / middle : 0;
+      const x = left + col * step + (rand(i, 1) - 0.5) * step * 0.7;
       list.push({
-        x: left + col * step,
-        y: row * rowGap + edge * edge * arc,
-        r: ROTATIONS[i % ROTATIONS.length],
+        x: Math.min(width - size, Math.max(0, x)),
+        y: row * rowGap + rand(i, 2) * spread,
+        r: (rand(i, 3) - 0.5) * 26,
       });
     }
-    const height = size + (rows - 1) * rowGap + arc + size * 0.15;
+    const height = size + (rows - 1) * rowGap + spread + size * 0.1;
     return { size, height, list };
   }
 
@@ -140,7 +151,8 @@ const cardWidth = (img: ImageMetadata) =>
     pile.dataset.ready = "1";
     const cards = Array.from(pile.querySelectorAll<HTMLElement>(".photo-pile__card"));
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let top = cards.length;
+    const n = cards.length;
+    let top = n;
     let size = 0;
     let shown = false;
     let lastWidth = 0;
@@ -150,32 +162,42 @@ const cardWidth = (img: ImageMetadata) =>
       card.style.setProperty("--y", `${y}px`);
       if (r !== undefined) card.style.setProperty("--r", `${r}deg`);
     };
+    const pos = (card: HTMLElement) => ({
+      x: parseFloat(card.style.getPropertyValue("--x")) || 0,
+      y: parseFloat(card.style.getPropertyValue("--y")) || 0,
+    });
+    // A photo may leave the pile by up to half of itself, never further.
+    const clamp = (x: number, y: number) => ({
+      x: Math.min(pile.clientWidth - size / 2, Math.max(-size / 2, x)),
+      y: Math.min(pile.clientHeight - size / 2, Math.max(-size / 2, y)),
+    });
 
     const layout = (animate: boolean) => {
       const width = pile.clientWidth;
       lastWidth = width;
-      const plan = slots(width, cards.length);
+      const plan = slots(width, n);
       size = plan.size;
+      top = n;
       pile.style.height = `${Math.round(plan.height)}px`;
       cards.forEach((card, i) => {
         card.style.setProperty("--s", `${size}px`);
-        card.style.zIndex = String(i + 1);
+        card.style.zIndex = String(n - i);
         card.style.transitionDelay = animate ? `${i * 45}ms` : "0ms";
         const slot = plan.list[i];
         place(card, slot.x, slot.y, slot.r);
         card.classList.add("is-placed");
       });
-      if (animate) window.setTimeout(() => cards.forEach((c) => (c.style.transitionDelay = "0ms")), cards.length * 45 + 700);
+      if (animate) window.setTimeout(() => cards.forEach((c) => (c.style.transitionDelay = "0ms")), n * 45 + 700);
     };
 
     // Before the pile is on screen, the photos wait in the middle as one stack.
     const stack = () => {
-      const plan = slots(pile.clientWidth, cards.length);
+      const plan = slots(pile.clientWidth, n);
       size = plan.size;
       pile.style.height = `${Math.round(plan.height)}px`;
       cards.forEach((card, i) => {
         card.style.setProperty("--s", `${size}px`);
-        card.style.zIndex = String(i + 1);
+        card.style.zIndex = String(n - i);
         card.style.setProperty("--k", "0.7");
         place(card, (pile.clientWidth - size) / 2, (plan.height - size) / 2, 0);
       });
@@ -216,9 +238,21 @@ const cardWidth = (img: ImageMetadata) =>
     cards.forEach((card) => {
       let startX = 0;
       let startY = 0;
-      let fromX = 0;
-      let fromY = 0;
+      let from = { x: 0, y: 0 };
       let dragging = false;
+      let glide = 0;
+      // The speed of the last moves, in px per ms, for the throw.
+      let vx = 0;
+      let vy = 0;
+      let lastT = 0;
+      let lastX = 0;
+      let lastY = 0;
+
+      const stopGlide = () => {
+        cancelAnimationFrame(glide);
+        glide = 0;
+        card.classList.remove("is-glide");
+      };
 
       card.addEventListener("pointerenter", (e) => {
         if (e.pointerType === "mouse") card.classList.add("is-hover");
@@ -228,29 +262,56 @@ const cardWidth = (img: ImageMetadata) =>
 
       card.addEventListener("pointerdown", (e) => {
         if (e.button !== 0) return;
+        stopGlide();
         dragging = true;
         card.setPointerCapture(e.pointerId);
-        startX = e.clientX;
-        startY = e.clientY;
-        fromX = parseFloat(card.style.getPropertyValue("--x")) || 0;
-        fromY = parseFloat(card.style.getPropertyValue("--y")) || 0;
+        startX = lastX = e.clientX;
+        startY = lastY = e.clientY;
+        lastT = e.timeStamp;
+        vx = vy = 0;
+        from = pos(card);
         card.style.zIndex = String(++top);
         card.classList.add("is-drag");
       });
 
       card.addEventListener("pointermove", (e) => {
         if (!dragging) return;
-        const maxX = pile.clientWidth - size / 2;
-        const maxY = pile.clientHeight - size / 2;
-        const x = Math.min(maxX, Math.max(-size / 2, fromX + e.clientX - startX));
-        const y = Math.min(maxY, Math.max(-size / 2, fromY + e.clientY - startY));
-        place(card, x, y);
+        const dt = e.timeStamp - lastT;
+        if (dt > 0) {
+          vx = 0.6 * vx + 0.4 * ((e.clientX - lastX) / dt);
+          vy = 0.6 * vy + 0.4 * ((e.clientY - lastY) / dt);
+        }
+        lastT = e.timeStamp;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        const p = clamp(from.x + e.clientX - startX, from.y + e.clientY - startY);
+        place(card, p.x, p.y);
       });
 
-      const drop = () => {
+      const drop = (e: PointerEvent) => {
         if (!dragging) return;
         dragging = false;
         card.classList.remove("is-drag");
+        // A photo let go mid-swing keeps flying for a moment and slows down.
+        if (e.type === "pointercancel" || reduce || e.timeStamp - lastT > 80) return;
+        if (Math.hypot(vx, vy) < 0.3) return;
+        card.classList.add("is-glide");
+        let prev = performance.now();
+        const step = (now: number) => {
+          const dt = Math.min(32, now - prev);
+          prev = now;
+          const at = pos(card);
+          const p = clamp(at.x + vx * dt, at.y + vy * dt);
+          if (p.x !== at.x + vx * dt) vx = 0;
+          if (p.y !== at.y + vy * dt) vy = 0;
+          place(card, p.x, p.y);
+          const decay = Math.pow(0.992, dt);
+          vx *= decay;
+          vy *= decay;
+          if (Math.hypot(vx, vy) < 0.02) return stopGlide();
+          glide = requestAnimationFrame(step);
+        };
+        glide = requestAnimationFrame(step);
       };
       card.addEventListener("pointerup", drop);
       card.addEventListener("pointercancel", drop);
