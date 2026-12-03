@@ -1,0 +1,68 @@
+---
+// Big numbers that count up when they scroll into view (game and FillWise cases).
+export interface Stat {
+  value: number;
+  label: string;
+  prefix?: string;
+  suffix?: string;
+}
+export interface Props {
+  stats: Stat[];
+}
+const { stats } = Astro.props;
+---
+
+<div class="grid grid-cols-2 gap-x-6 gap-y-8 mt-[1.25rem] mb-[2rem]">
+  {
+    stats.map((s) => (
+      <div>
+        <p
+          class="text-[2.375rem] font-semibold leading-none tabular-nums"
+          data-count={s.value}
+          data-prefix={s.prefix ?? ""}
+          data-suffix={s.suffix ?? ""}
+        >
+          {(s.prefix ?? "") + s.value.toLocaleString("en-US") + (s.suffix ?? "")}
+        </p>
+        <p class="mt-2 text-[15px] text-[var(--color-description)]">{s.label}</p>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  // The numbers run up like a counter when the block comes into view.
+  function initCounters() {
+    const els = document.querySelectorAll<HTMLElement>("[data-count]:not([data-count-init='1'])");
+    if (!els.length) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const format = (el: HTMLElement, n: number) =>
+      (el.dataset.prefix ?? "") + Math.round(n).toLocaleString("en-US") + (el.dataset.suffix ?? "");
+    const run = (el: HTMLElement) => {
+      const target = Number(el.dataset.count);
+      const start = performance.now();
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / 1400);
+        el.textContent = format(el, target * (1 - Math.pow(1 - t, 3)));
+        if (t < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          io.unobserve(e.target);
+          run(e.target as HTMLElement);
+        }
+      },
+      { threshold: 0.6 },
+    );
+    els.forEach((el) => {
+      el.dataset.countInit = "1";
+      el.textContent = format(el, 0);
+      io.observe(el);
+    });
+  }
+  document.addEventListener("astro:page-load", initCounters);
+</script>
