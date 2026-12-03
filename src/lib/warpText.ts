@@ -132,9 +132,13 @@ void main() {
 
   vec2 bend = pointerWarp + shock;
   vec2 rest = uv + ambient;
+  // The split is measured in screen proportions: in plain uv it is stretched by the aspect
+  // ratio, and on a wide strip of text the lens turned into a flat horizontal smear.
   vec2 splitDir = ambient + bend;
+  splitDir.x *= aspect;
   float splitLen = length(splitDir);
   splitDir = splitLen > 0.00001 ? splitDir / splitLen : vec2(0.7071, 0.7071);
+  splitDir.x /= aspect;
   vec2 split = splitDir * uRefraction * 0.16 * (0.35 + lens * 1.65 + uIntro * 3.0);
   float dispersion = uChromatic * 0.5;
 
