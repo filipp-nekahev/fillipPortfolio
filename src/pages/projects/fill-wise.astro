@@ -21,6 +21,9 @@ const imageModules = import.meta.glob<{ default: ImageMetadata }>(
 );
 
 const sliderImages = await loadImages(imageModules);
+const bulkImages = await loadImages(
+  import.meta.glob<{ default: ImageMetadata }>("/src/assets/fillwiseBulk/*.{jpeg,jpg,png,gif}")
+);
 
 const stats = [
   { value: 2000, suffix: "+", label: "users" },
@@ -161,6 +164,15 @@ const stats = [
       clients. FillWise fills the first record and waits for a check, then
       does the rest.</Text
     >
+  </ProjectContnetWrapper>
+  <div class="mt-[40px] mb-[25px]">
+    <SwiperSlider sliderImages={bulkImages} initialWidth="280px" scale={0.33} />
+  </div>
+  <Text class="mb-[50px] max-w-[452px] m-auto text-center text-[15px] italic">
+    A spreadsheet of clients, several documents per client, and a check of the
+    first record before the rest are filled.
+  </Text>
+  <ProjectContnetWrapper>
     <Heading level={2} size="xl" weight="semibold">SEO on Autopilot</Heading>
     <Text class="mb-[1.562rem]"
       >Pages for official forms and blog posts are written by AI agents.
