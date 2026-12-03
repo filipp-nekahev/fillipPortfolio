@@ -5,7 +5,21 @@ import { loadImages } from "@/utils/loadImages";
 const imageModules = import.meta.glob<{ default: ImageMetadata }>(
   "/src/assets/main/photoslider/*.{jpeg,jpg,png,gif}"
 );
-const sliderImages = await loadImages(imageModules);
+// The order of the pile. The bright artworks and graffiti (97, 98, 96) sit in the middle,
+// half under other photos, so they don't outshine the rest. Photos not
+// listed here go to the end.
+const ORDER = ["1", "2", "3", "4", "5", "6", "7", "97", "98", "96", "8", "9", "99"];
+const rank = (path: string) => {
+  const i = ORDER.indexOf(path.split("/").pop()!.split(".")[0]);
+  return i === -1 ? ORDER.length : i;
+};
+const sliderImages = await loadImages(
+  Object.fromEntries(Object.entries(imageModules).sort(([a], [b]) => rank(a) - rank(b)))
+);
+
+// The cards are square crops up to 240px; the short side gets 480px for retina.
+const cardWidth = (img: ImageMetadata) =>
+  img.width > img.height ? Math.round((480 * img.width) / img.height) : 480;
 ---
 
 <section class="flex flex-col justify-center pt-[10rem]">
@@ -18,21 +32,305 @@ const sliderImages = await loadImages(imageModules);
       unexpectedly.
     </div>
   </div>
-  <div>
-    <!-- Horizontal snap scroller -->
-    <div
-      class="flex gap-4 py-[4.375rem] overflow-x-auto overflow-visible scroll-smooth lg:scroll-auto snap-x snap-mandatory no-scrollbar items-end
-      px-[var(--container-padding)] scroll-px-[var(--container-padding)] lg:px-[var(--offset-left)] lg:scroll-px-0 lg:pb-0"
-      style="--offset-left: calc(50vw - (1200px/2) + 375px + 20px);"
-      tabindex="0"
-      role="region"
-      aria-label="Media carousel"
-    >
+  <div class="px-[var(--container-padding)] pt-[3rem]">
+    <div class="photo-pile" data-photo-pile role="group" aria-label="Personal photos">
       {
-        sliderImages.map((image, i) => (
-          <Image class="snap-center  max-h-[400px]" src={image} alt="" />
+        sliderImages.map((image) => (
+          <div class="photo-pile__card">
+            <Image src={image} width={cardWidth(image)} alt="" draggable="false" />
+          </div>
         ))
       }
     </div>
+    <p class="photo-pile__hint">Drag the photos around</p>
   </div>
 </section>
+
+<style>
+  .photo-pile {
+    position: relative;
+    max-width: 1200px;
+    height: 420px;
+    margin: 0 auto;
+  }
+  .photo-pile__card {
+    --x: 0px;
+    --y: 0px;
+    --r: 0deg;
+    --k: 1;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--s, 240px);
+    height: var(--s, 240px);
+    border: 6px solid #fff;
+    border-radius: 28px;
+    overflow: hidden;
+    background: #eceff1;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+    transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--k));
+    transition:
+      transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
+      opacity 0.4s ease,
+      box-shadow 0.2s ease;
+    opacity: 0;
+    cursor: grab;
+    /* On a phone a vertical swipe still scrolls the page; a sideways one picks the photo up. */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .photo-pile__card.is-placed {
+    opacity: 1;
+  }
+  .photo-pile__card.is-hover {
+    --k: 1.05;
+    z-index: 1000 !important;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+  }
+  .photo-pile__card.is-glide {
+    transition:
+      opacity 0.4s ease,
+      box-shadow 0.2s ease;
+  }
+  .photo-pile__card.is-drag {
+    --k: 1.07;
+    z-index: 1001 !important;
+    cursor: grabbing;
+    box-shadow: 0 24px 50px rgba(15, 23, 42, 0.28);
+    transition:
+      opacity 0.4s ease,
+      box-shadow 0.2s ease;
+  }
+  .photo-pile__card :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    -webkit-user-drag: none;
+  }
+  .photo-pile__hint {
+    margin-top: 1.5rem;
+    text-align: center;
+    font-size: 15px;
+    color: var(--color-description);
+  }
+</style>
+
+<script>
+  // The personal photos lie scattered in a band, the leftmost on top.
+  // Any photo can be picked up, moved or thrown aside.
+
+  // A fixed pseudo-random number in [0, 1) for photo i, so the scatter is
+  // the same on every visit.
+  const rand = (i: number, k: number) => {
+    const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+
+  type Slot = { x: number; y: number; r: number };
+
+  function slots(width: number, n: number) {
+    const rows = width >= 1024 ? 1 : width >= 600 ? 2 : 3;
+    const size = Math.round(
+      rows === 1 ? Math.min(240, width * 0.2) : rows === 2 ? Math.min(210, width * 0.28) : Math.min(150, width * 0.4)
+    );
+    const perRow = Math.ceil(n / rows);
+    const rowGap = size * 0.55;
+    const spread = size * (rows === 1 ? 0.35 : 0.25);
+    const list: Slot[] = [];
+    for (let i = 0; i < n; i++) {
+      const row = Math.floor(i / perRow);
+      const inRow = Math.min(perRow, n - row * perRow);
+      const col = i - row * perRow;
+      const step = inRow > 1 ? Math.min((width - size) / (inRow - 1), size * 0.9) : 0;
+      const left = (width - (size + step * (inRow - 1))) / 2;
+      const x = left + col * step + (rand(i, 1) - 0.5) * step * 0.7;
+      list.push({
+        x: Math.min(width - size, Math.max(0, x)),
+        y: row * rowGap + rand(i, 2) * spread,
+        r: (rand(i, 3) - 0.5) * 26,
+      });
+    }
+    const height = size + (rows - 1) * rowGap + spread + size * 0.1;
+    return { size, height, list };
+  }
+
+  function initPile(pile: HTMLElement) {
+    if (pile.dataset.ready) return;
+    pile.dataset.ready = "1";
+    const cards = Array.from(pile.querySelectorAll<HTMLElement>(".photo-pile__card"));
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const n = cards.length;
+    let top = n;
+    let size = 0;
+    let shown = false;
+    let lastWidth = 0;
+
+    const place = (card: HTMLElement, x: number, y: number, r?: number) => {
+      card.style.setProperty("--x", `${x}px`);
+      card.style.setProperty("--y", `${y}px`);
+      if (r !== undefined) card.style.setProperty("--r", `${r}deg`);
+    };
+    const pos = (card: HTMLElement) => ({
+      x: parseFloat(card.style.getPropertyValue("--x")) || 0,
+      y: parseFloat(card.style.getPropertyValue("--y")) || 0,
+    });
+    // A photo may leave the pile by up to half of itself, never further.
+    const clamp = (x: number, y: number) => ({
+      x: Math.min(pile.clientWidth - size / 2, Math.max(-size / 2, x)),
+      y: Math.min(pile.clientHeight - size / 2, Math.max(-size / 2, y)),
+    });
+
+    const layout = (animate: boolean) => {
+      const width = pile.clientWidth;
+      lastWidth = width;
+      const plan = slots(width, n);
+      size = plan.size;
+      top = n;
+      pile.style.height = `${Math.round(plan.height)}px`;
+      cards.forEach((card, i) => {
+        card.style.setProperty("--s", `${size}px`);
+        card.style.zIndex = String(n - i);
+        card.style.transitionDelay = animate ? `${i * 45}ms` : "0ms";
+        const slot = plan.list[i];
+        place(card, slot.x, slot.y, slot.r);
+        card.classList.add("is-placed");
+      });
+      if (animate) window.setTimeout(() => cards.forEach((c) => (c.style.transitionDelay = "0ms")), n * 45 + 700);
+    };
+
+    // Before the pile is on screen, the photos wait in the middle as one stack.
+    const stack = () => {
+      const plan = slots(pile.clientWidth, n);
+      size = plan.size;
+      pile.style.height = `${Math.round(plan.height)}px`;
+      cards.forEach((card, i) => {
+        card.style.setProperty("--s", `${size}px`);
+        card.style.zIndex = String(n - i);
+        card.style.setProperty("--k", "0.7");
+        place(card, (pile.clientWidth - size) / 2, (plan.height - size) / 2, 0);
+      });
+    };
+
+    const show = () => {
+      if (shown) return;
+      shown = true;
+      cards.forEach((card) => card.style.removeProperty("--k"));
+      layout(!reduce);
+    };
+
+    if (reduce || !("IntersectionObserver" in window)) {
+      show();
+    } else {
+      stack();
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            io.disconnect();
+            show();
+          }
+        },
+        { threshold: 0.35 }
+      );
+      io.observe(pile);
+    }
+
+    let resizeTimer = 0;
+    window.addEventListener("resize", () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        if (!pile.isConnected || pile.clientWidth === lastWidth) return;
+        shown ? layout(false) : stack();
+      }, 150);
+    });
+
+    cards.forEach((card) => {
+      let startX = 0;
+      let startY = 0;
+      let from = { x: 0, y: 0 };
+      let dragging = false;
+      let glide = 0;
+      // The speed of the last moves, in px per ms, for the throw.
+      let vx = 0;
+      let vy = 0;
+      let lastT = 0;
+      let lastX = 0;
+      let lastY = 0;
+
+      const stopGlide = () => {
+        cancelAnimationFrame(glide);
+        glide = 0;
+        card.classList.remove("is-glide");
+      };
+
+      card.addEventListener("pointerenter", (e) => {
+        if (e.pointerType === "mouse") card.classList.add("is-hover");
+      });
+      card.addEventListener("pointerleave", () => card.classList.remove("is-hover"));
+      card.addEventListener("dragstart", (e) => e.preventDefault());
+
+      card.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        stopGlide();
+        dragging = true;
+        card.setPointerCapture(e.pointerId);
+        startX = lastX = e.clientX;
+        startY = lastY = e.clientY;
+        lastT = e.timeStamp;
+        vx = vy = 0;
+        from = pos(card);
+        card.style.zIndex = String(++top);
+        card.classList.add("is-drag");
+      });
+
+      card.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        const dt = e.timeStamp - lastT;
+        if (dt > 0) {
+          vx = 0.6 * vx + 0.4 * ((e.clientX - lastX) / dt);
+          vy = 0.6 * vy + 0.4 * ((e.clientY - lastY) / dt);
+        }
+        lastT = e.timeStamp;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        const p = clamp(from.x + e.clientX - startX, from.y + e.clientY - startY);
+        place(card, p.x, p.y);
+      });
+
+      const drop = (e: PointerEvent) => {
+        if (!dragging) return;
+        dragging = false;
+        card.classList.remove("is-drag");
+        // A photo let go mid-swing keeps flying for a moment and slows down.
+        if (e.type === "pointercancel" || reduce || e.timeStamp - lastT > 80) return;
+        if (Math.hypot(vx, vy) < 0.3) return;
+        card.classList.add("is-glide");
+        let prev = performance.now();
+        const step = (now: number) => {
+          const dt = Math.min(32, now - prev);
+          prev = now;
+          const at = pos(card);
+          const p = clamp(at.x + vx * dt, at.y + vy * dt);
+          if (p.x !== at.x + vx * dt) vx = 0;
+          if (p.y !== at.y + vy * dt) vy = 0;
+          place(card, p.x, p.y);
+          const decay = Math.pow(0.992, dt);
+          vx *= decay;
+          vy *= decay;
+          if (Math.hypot(vx, vy) < 0.02) return stopGlide();
+          glide = requestAnimationFrame(step);
+        };
+        glide = requestAnimationFrame(step);
+      };
+      card.addEventListener("pointerup", drop);
+      card.addEventListener("pointercancel", drop);
+    });
+  }
+
+  function initPiles() {
+    document.querySelectorAll<HTMLElement>("[data-photo-pile]").forEach(initPile);
+  }
+
+  document.addEventListener("astro:page-load", initPiles);
+</script>
