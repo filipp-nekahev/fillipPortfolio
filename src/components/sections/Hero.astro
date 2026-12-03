@@ -33,7 +33,7 @@
   const run = () => {
     const el = document.querySelector<HTMLElement>("[data-warp-text]");
     const h1 = el?.querySelector<HTMLElement>(".warp-text__source");
-    if (el && h1) mountWarpText(el, h1, { warpStrength: 0, idleDrift: 0, intro: false, chromatic: 0.35 });
+    if (el && h1) mountWarpText(el, h1, { warpStrength: 0, idleDrift: 0, intro: false, ripple: false, chromatic: 0.35, pointerStrength: 1.2, pointerInfluence: 0.5 });
   };
   document.addEventListener("astro:page-load", run);
   run();
