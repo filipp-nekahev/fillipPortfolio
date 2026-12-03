@@ -4,6 +4,7 @@ import Heading from "@/components/ui/Heading.astro";
 import Text from "@/components/ui/Text.astro";
 import ProjectContnetWrapper from "@/components/ui/ProjectContnetWrapper.astro";
 import SwiperSlider from "@/components/ui/SwiperSlider.astro";
+import Stats from "@/components/ui/Stats.astro";
 import { loadImages } from "@/utils/loadImages";
 
 const title = "Chicken Curry Dungeons";
@@ -49,6 +50,23 @@ const stats = [
       project.</Text
     >
 
+    <Heading level={2} size="xl" weight="semibold">Results</Heading>
+    <Stats {stats} />
+    <ul class="mb-[1.562rem] list-disc list-inside space-y-1 text-[var(--color-text)]">
+      <li>
+        More than half of the players played 2+ runs; one in three new players
+        returned on a later day
+      </li>
+      <li>
+        After one Telegram blogger's post, weekly activity grew 5–8x:
+        432 runs from 86 players
+      </li>
+      <li>
+        Players send me feedback unprompted; one found the game
+        through Gemini search
+      </li>
+    </ul>
+
     <Heading level={2} size="xl" weight="semibold">My Role</Heading>
     <Text class="mb-[1.562rem]"
       >I'm the designer and the only person behind it. I studied Slay the Spire, broke down
@@ -77,79 +95,5 @@ const stats = [
   <div class="mt-[60px] mb-[50px]">
     <SwiperSlider {sliderImages} initialWidth="280px" scale={0.3} />
   </div>
-  <ProjectContnetWrapper>
-    <Heading level={2} size="xl" weight="semibold">Results</Heading>
-    <div class="grid grid-cols-2 gap-x-6 gap-y-8 mt-[1.25rem] mb-[2rem]">
-      {
-        stats.map((s) => (
-          <div>
-            <p
-              class="text-[2.375rem] font-semibold leading-none tabular-nums"
-              data-count={s.value}
-              data-prefix={s.prefix ?? ""}
-              data-suffix={s.suffix ?? ""}
-            >
-              {(s.prefix ?? "") + s.value.toLocaleString("en-US") + (s.suffix ?? "")}
-            </p>
-            <p class="mt-2 text-[15px] text-[var(--color-description)]">
-              {s.label}
-            </p>
-          </div>
-        ))
-      }
-    </div>
-    <ul class="list-disc list-inside space-y-1 text-[var(--color-text)]">
-      <li>
-        More than half of the players played 2+ runs; one in three new players
-        returned on a later day
-      </li>
-      <li>
-        After one Telegram blogger's post, weekly activity grew 5–8x:
-        432 runs from 86 players
-      </li>
-      <li>
-        Players send me feedback unprompted; one found the game
-        through Gemini search
-      </li>
-    </ul>
-  </ProjectContnetWrapper>
 </Layout>
 
-<script>
-  // Цифры в «Results» прокручиваются как счётчик, когда блок попадает в экран.
-  function initCounters() {
-    const els = document.querySelectorAll<HTMLElement>("[data-count]");
-    if (!els.length) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const format = (el: HTMLElement, n: number) =>
-      (el.dataset.prefix ?? "") +
-      Math.round(n).toLocaleString("en-US") +
-      (el.dataset.suffix ?? "");
-    const run = (el: HTMLElement) => {
-      const target = Number(el.dataset.count);
-      const start = performance.now();
-      const duration = 1400;
-      const tick = (now: number) => {
-        const t = Math.min(1, (now - start) / duration);
-        el.textContent = format(el, target * (1 - Math.pow(1 - t, 3)));
-        if (t < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    };
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          io.unobserve(e.target);
-          run(e.target as HTMLElement);
-        }
-      },
-      { threshold: 0.6 },
-    );
-    els.forEach((el) => {
-      el.textContent = format(el, 0);
-      io.observe(el);
-    });
-  }
-  document.addEventListener("astro:page-load", initCounters);
-</script>

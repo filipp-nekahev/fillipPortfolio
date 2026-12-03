@@ -57,6 +57,61 @@
     transform: scaleX(-1);
   }
 
+  .zoom-view {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    overflow: hidden;
+    background: #f3f3f3;
+    touch-action: none;
+  }
+  .zoom-view__img {
+    max-width: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    user-select: none;
+  }
+  .zoom-view__img.is-ready {
+    opacity: 1;
+  }
+  .zoom-view__img:active {
+    cursor: grabbing !important;
+  }
+  .zoom-view__bar {
+    position: absolute;
+    top: 1.25rem;
+    right: var(--container-padding);
+    z-index: 1;
+    display: flex;
+    gap: 0.5rem;
+  }
+  .zoom-view__bar .hscroll-arrow {
+    background: #fff;
+    font-size: 1.5rem;
+    line-height: 1;
+    box-shadow: 0 1px 8px rgb(0 0 0 / 0.08);
+  }
+  .zoom-view__hint {
+    position: absolute;
+    bottom: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    background: #fff;
+    font-size: 0.875rem;
+    color: #595959;
+    box-shadow: 0 1px 8px rgb(0 0 0 / 0.08);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  @media (hover: none) {
+    .zoom-view__hint {
+      display: none;
+    }
+  }
+
   .dragging {
     @media (min-width: 768px) {
       scroll-behavior: auto;

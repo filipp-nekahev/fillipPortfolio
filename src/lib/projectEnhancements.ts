@@ -1,3 +1,5 @@
+import Panzoom from "@panzoom/panzoom";
+
 function initBackButton() {
   const btn = document.getElementById("back-btn") as HTMLAnchorElement | null;
   if (!btn) return;
@@ -65,10 +67,6 @@ function initDragScroll(el: Element) {
     startX = e.clientX;
     startLeft = htmlEl.scrollLeft;
 
-    htmlEl.classList.add("dragging");
-    try {
-      htmlEl.setPointerCapture(e.pointerId);
-    } catch {}
   };
 
   const onPointerMove = (e: PointerEvent) => {
@@ -76,7 +74,16 @@ function initDragScroll(el: Element) {
     e.preventDefault();
 
     const dx = e.clientX - startX;
-    if (!dragged && Math.abs(dx) > 2) dragged = true;
+    if (!dragged && Math.abs(dx) > 2) {
+      // Capture only once it is a drag: capturing on pointerdown sends the click to
+      // the scroller instead of a link inside it, so the link never opened.
+      dragged = true;
+      htmlEl.classList.add("dragging");
+      try {
+        htmlEl.setPointerCapture(e.pointerId);
+      } catch {}
+    }
+    if (!dragged) return;
 
     setLeft(startLeft - dx);
   };
@@ -113,6 +120,7 @@ function initDragScroll(el: Element) {
     passive: true,
   });
   htmlEl.addEventListener("click", onClickCapture as EventListener, true);
+  htmlEl.addEventListener("dragstart", (e) => e.preventDefault());
 }
 
 
@@ -157,6 +165,89 @@ function initArrows(el: Element) {
   update();
 }
 
+// A big flow map opens over the page: drag to move around it (like Figma or Miro),
+// scroll or pinch to zoom, double-click to zoom in there, Esc or ✕ to close.
+const CLOSE_SVG =
+  '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1 1l14 14M15 1L1 15" stroke="currentColor" stroke-width="1.4"/></svg>';
+
+function openZoom(href: string, alt: string) {
+  const overlay = document.createElement("div");
+  overlay.className = "zoom-view";
+  overlay.setAttribute("role", "dialog");
+  overlay.setAttribute("aria-modal", "true");
+  overlay.setAttribute("aria-label", alt);
+  overlay.innerHTML = `
+    <img class="zoom-view__img" alt="" draggable="false" />
+    <div class="zoom-view__bar">
+      <button type="button" class="hscroll-arrow" data-act="out" aria-label="Zoom out">−</button>
+      <button type="button" class="hscroll-arrow" data-act="in" aria-label="Zoom in">+</button>
+      <button type="button" class="hscroll-arrow" data-act="close" aria-label="Close">${CLOSE_SVG}</button>
+    </div>
+    <p class="zoom-view__hint">Drag to move · scroll to zoom · Esc to close</p>`;
+  const img = overlay.querySelector<HTMLImageElement>(".zoom-view__img")!;
+  img.alt = alt;
+  document.body.appendChild(overlay);
+  const pageOverflow = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = "hidden";
+
+  let panzoom: ReturnType<typeof Panzoom> | null = null;
+  const onWheel = (e: WheelEvent) => panzoom?.zoomWithWheel(e);
+  const onDblClick = (e: MouseEvent) =>
+    panzoom?.zoomToPoint(Math.min(panzoom.getScale() * 2.5, 1.5), e, { animate: true });
+
+  const close = () => {
+    panzoom?.destroy();
+    overlay.removeEventListener("wheel", onWheel);
+    document.removeEventListener("keydown", onKey);
+    overlay.remove();
+    document.documentElement.style.overflow = pageOverflow;
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") close();
+  };
+  document.addEventListener("keydown", onKey);
+
+  overlay.querySelector(".zoom-view__bar")!.addEventListener("click", (e) => {
+    const act = (e.target as HTMLElement).closest("button")?.dataset.act;
+    if (act === "close") close();
+    else if (act === "in") panzoom?.zoomIn({ animate: true });
+    else if (act === "out") panzoom?.zoomOut({ animate: true });
+  });
+
+  img.addEventListener("load", () => {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const fit = Math.min((innerWidth * 0.94) / w, (innerHeight * 0.86) / h);
+    img.style.width = `${w}px`;
+    img.style.height = `${h}px`;
+    panzoom = Panzoom(img, {
+      startScale: fit,
+      // the transform origin is the image centre: put that centre in the middle of the screen
+      startX: (innerWidth - w) / 2 / fit,
+      startY: (innerHeight - h) / 2 / fit,
+      minScale: fit * 0.8,
+      maxScale: 1.5,
+      step: 0.4,
+      cursor: "grab",
+    });
+    img.classList.add("is-ready");
+    overlay.addEventListener("wheel", onWheel, { passive: false });
+    img.addEventListener("dblclick", onDblClick);
+  });
+  img.src = href;
+}
+
+function initZoomLinks() {
+  document.querySelectorAll<HTMLAnchorElement>("a[data-zoom]:not([data-zoom-init='1'])").forEach((link) => {
+    link.dataset.zoomInit = "1";
+    link.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      openZoom(link.href, link.querySelector("img")?.alt || "");
+    });
+  });
+}
+
 function initAll() {
   // back button
   initBackButton();
@@ -170,6 +261,8 @@ function initAll() {
   document
     .querySelectorAll("[data-hscroll]:not([data-arrows-init='1'])")
     .forEach((el) => initArrows(el));
+
+  initZoomLinks();
 }
 
 /** Call this once per page-load/swap. */
