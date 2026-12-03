@@ -17,7 +17,7 @@ const { src, fullHref, alt, height = "1400px" } = Astro.props;
   role="region"
   aria-label={alt}
 >
-  <a href={fullHref} target="_blank" rel="noopener" class="block w-max">
+  <a href={fullHref} target="_blank" rel="noopener" class="block w-max cursor-zoom-in" data-zoom>
     <img
       src={src.src}
       width={src.width}
@@ -33,10 +33,5 @@ const { src, fullHref, alt, height = "1400px" } = Astro.props;
 <p
   class="mb-[100px] max-w-[452px] m-auto text-center text-[15px] italic text-[#8a8a8a]"
 >
-  Scroll sideways to follow the flow, or <a
-    href={fullHref}
-    target="_blank"
-    rel="noopener"
-    class="underline">open it full size</a
-  > to read the screens.
+  Click the map to zoom in, then drag to move around it.
 </p>

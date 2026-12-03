@@ -19,6 +19,7 @@
     "vite": "^5.2.0"
   },
   "dependencies": {
+    "@panzoom/panzoom": "4.6.2",
     "@vercel/analytics": "^2.0.1"
   }
 }

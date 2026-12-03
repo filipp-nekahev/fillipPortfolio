@@ -7,7 +7,6 @@ import ProjectContnetWrapper from "@/components/ui/ProjectContnetWrapper.astro";
 import SwiperSlider from "@/components/ui/SwiperSlider.astro";
 import { loadImages } from "@/utils/loadImages";
 import logo from "@/assets/logo/fwlogo-min.png";
-import moodboardImg from "@/assets/fillwiseProcess/moodboard.png";
 import onboarding1Img from "@/assets/fillwiseProcess/onboarding-1.png";
 import onboarding2Img from "@/assets/fillwiseProcess/onboarding-2.png";
 import landingImg from "@/assets/fillwiseProcess/landing.png";
@@ -83,17 +82,6 @@ const sliderImages = await loadImages(imageModules);
       this use case.</Text
     >
   </ProjectContnetWrapper>
-  <Image
-    src={moodboardImg}
-    alt="FillWise UI references moodboard"
-    width="500"
-    densities={[1, 2]}
-    class="m-auto mb-[25px]"
-  />
-  <Text class="mb-[50px] max-w-[452px] m-auto text-center text-[15px] italic">
-    UI references and visual directions collected before designing the
-    extension panel.
-  </Text>
   <ProjectContnetWrapper>
     <Heading level={2} size="xl" weight="semibold">Technical Approach</Heading>
     <Text class="mb-[1.562rem]"
