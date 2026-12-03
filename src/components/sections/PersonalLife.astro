@@ -5,7 +5,17 @@ import { loadImages } from "@/utils/loadImages";
 const imageModules = import.meta.glob<{ default: ImageMetadata }>(
   "/src/assets/main/photoslider/*.{jpeg,jpg,png,gif}"
 );
-const sliderImages = await loadImages(imageModules);
+// The order of the pile. The bright artworks and graffiti (97, 98, 96) sit in the middle,
+// half under other photos, so they don't outshine the rest. Photos not
+// listed here go to the end.
+const ORDER = ["1", "2", "3", "4", "5", "6", "7", "97", "98", "96", "8", "9", "99"];
+const rank = (path: string) => {
+  const i = ORDER.indexOf(path.split("/").pop()!.split(".")[0]);
+  return i === -1 ? ORDER.length : i;
+};
+const sliderImages = await loadImages(
+  Object.fromEntries(Object.entries(imageModules).sort(([a], [b]) => rank(a) - rank(b)))
+);
 
 // The cards are square crops up to 240px; the short side gets 480px for retina.
 const cardWidth = (img: ImageMetadata) =>
