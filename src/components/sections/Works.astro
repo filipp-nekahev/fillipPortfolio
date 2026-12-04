@@ -107,3 +107,56 @@ const spanForIndex = (i: number) => {
     </div>
   </div>
 </section>
+
+<script>
+  // The portfolio cards rise into place as they scroll into view, like the
+  // photos further down. Cards already on screen when the page opens stay put;
+  // cards skipped by a jump (a link, Back) just appear.
+  function initWorksReveal() {
+    const grid = document.getElementById("works");
+    if (!grid || grid.dataset.reveal) return;
+    grid.dataset.reveal = "1";
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>(":scope > a"));
+    const vh = () => window.innerHeight;
+    const vw = () => document.documentElement.clientWidth;
+    let waiting = cards.filter((c) => {
+      const r = c.getBoundingClientRect();
+      return r.top > vh() * 0.9 || r.left > vw();
+    });
+    waiting.forEach((c) => (c.style.opacity = "0"));
+
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      let k = 0;
+      waiting = waiting.filter((card) => {
+        const r = card.getBoundingClientRect();
+        if (r.top > vh() * 0.85 || r.left > vw() - 40) return true;
+        card.style.opacity = "";
+        if (r.bottom > 0 && r.right > 0) {
+          card.animate(
+            [
+              { opacity: 0, transform: "translateY(48px) scale(0.96)" },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 800, delay: k++ * 120, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
+          );
+        }
+        return false;
+      });
+      if (!waiting.length) {
+        window.removeEventListener("scroll", onScroll);
+        grid.removeEventListener("scroll", onScroll);
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    grid.addEventListener("scroll", onScroll, { passive: true });
+    check();
+  }
+
+  document.addEventListener("astro:page-load", initWorksReveal);
+</script>
