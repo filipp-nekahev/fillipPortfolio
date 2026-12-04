@@ -22,7 +22,7 @@ const cardWidth = (img: ImageMetadata) =>
   img.width > img.height ? Math.round((480 * img.width) / img.height) : 480;
 ---
 
-<section class="flex flex-col justify-center pt-[10rem]">
+<section class="flex flex-col justify-center pt-[10rem] overflow-x-clip">
   <div class="flex flex-col items-center">
     <div
       class="text-[1.125rem] text-[var(--color-text)] max-w-[512px] pb-[1.5rem] px-[var(--container-padding)]"
@@ -152,7 +152,7 @@ const cardWidth = (img: ImageMetadata) =>
         r: (rand(i, 3) - 0.5) * 26,
       });
     }
-    const height = size + (rows - 1) * rowGap + spread + size * 0.1;
+    const height = size + (rows - 1) * rowGap + spread + size * 0.4;
     return { size, height, list };
   }
 
@@ -176,11 +176,16 @@ const cardWidth = (img: ImageMetadata) =>
       x: parseFloat(card.style.getPropertyValue("--x")) || 0,
       y: parseFloat(card.style.getPropertyValue("--y")) || 0,
     });
-    // A photo may leave the pile by up to half of itself, never further.
-    const clamp = (x: number, y: number) => ({
-      x: Math.min(pile.clientWidth - size / 2, Math.max(-size / 2, x)),
-      y: Math.min(pile.clientHeight - size / 2, Math.max(-size / 2, y)),
-    });
+        // Photos can be moved across the whole width of the window and well
+    // above and below the pile, but never out of reach.
+    const clamp = (x: number, y: number) => {
+      const left = pile.getBoundingClientRect().left;
+      const room = document.documentElement.clientWidth;
+      return {
+        x: Math.min(room - left - size * 0.6, Math.max(-left - size * 0.4, x)),
+        y: Math.min(pile.clientHeight - size * 0.3, Math.max(-size * 1.2, y)),
+      };
+    };
 
     const layout = (animate: boolean) => {
       const width = pile.clientWidth;
